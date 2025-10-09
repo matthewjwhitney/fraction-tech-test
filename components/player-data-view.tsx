@@ -170,7 +170,10 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
         </div>
 
         <div className="mb-4">
-          <Badge variant={getSyncBadgeVariant()} className="text-white">
+          <Badge 
+            variant={getSyncBadgeVariant()} 
+            className="bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold"
+          >
             {getSyncBadgeText()}
           </Badge>
         </div>
