@@ -1,0 +1,22 @@
+{
+    "mcpServers": {
+      "context7": {
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "CONTEXT7_API_KEY": "ctx7sk-f11ef2ae-d70a-450f-9bfc-b6b567fb7856"
+      }
+    },
+      "supabase": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@supabase/mcp-server-supabase@latest",
+          "--access-token",
+          "sbp_2b5d6120dcf805db4991b8c99c358dc667f29f3b"
+        ]
+      }, 
+      "vercel": {
+      "url": "https://mcp.vercel.com"
+      }
+    }
+  }
