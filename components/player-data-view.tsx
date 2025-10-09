@@ -210,7 +210,7 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
               {sortedPlayers.map((player) => (
                 <Popover key={player.id}>
                   <PopoverTrigger asChild>
-                    <TableRow className="cursor-pointer hover:bg-slate-50">
+                    <TableRow className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
                       <TableCell className="font-medium">{player.player}</TableCell>
                       <TableCell>{player.team || 'N/A'}</TableCell>
                       <TableCell>{player.position}</TableCell>
