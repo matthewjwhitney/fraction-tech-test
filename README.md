@@ -7,6 +7,7 @@ A modern, real-time baseball statistics tracking application built with Next.js,
 ## Quick Links
 
 - 🚀 [Quick Start Guide](docs/QUICK_START.md) - Get up and running in minutes
+- ✅ [Final Status Report](docs/FINAL_STATUS.md) - Complete project summary and achievements
 - 📋 [Project Status](docs/PROJECT_STATUS.md) - Current implementation status
 - 📝 [Implementation Summary](docs/IMPLEMENTATION_SUMMARY.md) - Detailed technical documentation
 - 📖 [Original Plan](docs/GEMINI_GENERATED_PLAN.md) - Initial project planning
@@ -21,6 +22,7 @@ A modern, real-time baseball statistics tracking application built with Next.js,
 - 💾 **Automatic Sync** - Changes are automatically saved with debouncing
 - 🔒 **Row Level Security** - Each user's data is isolated and secure
 - 🎨 **Modern UI** - Beautiful interface built with Tailwind CSS and shadcn/ui
+- 🌓 **Dark Mode** - Full dark mode support with theme toggle (light, dark, system)
 
 ## Tech Stack
 
@@ -31,6 +33,7 @@ A modern, real-time baseball statistics tracking application built with Next.js,
 - **Database**: Supabase (PostgreSQL)
 - **Authentication**: Supabase Auth
 - **AI**: Vercel AI SDK with OpenAI
+- **Theme**: next-themes
 - **State Management**: React hooks
 
 ## Getting Started
@@ -138,15 +141,19 @@ fraction-baseball-stats/
 │   ├── auth/
 │   │   └── callback/        # Auth callback handler
 │   ├── login/               # Login page
-│   ├── layout.tsx           # Root layout
+│   ├── layout.tsx           # Root layout with theme provider
 │   └── page.tsx             # Main dashboard
 ├── components/
 │   ├── ui/                  # shadcn/ui components
-│   └── player-data-view.tsx # Main data table component
+│   ├── player-data-view.tsx # Main data table component
+│   ├── theme-provider.tsx   # Theme context provider
+│   └── mode-toggle.tsx      # Dark mode toggle component
+├── docs/                    # Documentation
 ├── lib/
 │   ├── supabase/            # Supabase client utilities
 │   └── utils.ts             # Utility functions
-└── middleware.ts            # Auth middleware
+├── middleware.ts            # Auth middleware
+└── vercel.json              # Vercel deployment configuration
 ```
 
 ## Key Features Explained
@@ -172,6 +179,19 @@ Each player gets a unique, contextual description that:
 - Row Level Security ensures data isolation
 - Authentication handled by Supabase
 - Environment variables for sensitive data
+
+### Dark Mode
+The application includes full dark mode support:
+- Three theme options: Light, Dark, and System (follows OS preference)
+- Theme toggle in top-right corner of dashboard
+- All components styled for both light and dark themes
+- Smooth transitions between themes
+- Theme preference persisted across sessions
+- Optimized contrast for all UI elements including:
+  - Background gradients (slate-50/100 → slate-950/900)
+  - Table backgrounds and hover states
+  - Text colors and status badges
+  - Form inputs and buttons
 
 ## Development
 
