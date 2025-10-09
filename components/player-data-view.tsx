@@ -21,6 +21,7 @@ import { type PlayerStat, updatePlayerStat } from '@/app/actions'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { ArrowUpDown, LogOut } from 'lucide-react'
+import { ModeToggle } from '@/components/mode-toggle'
 
 type SyncStatus = 'synced' | 'syncing' | 'seeding' | 'fetching' | 'error'
 
@@ -148,21 +149,24 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 p-8">
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Baseball Player Statistics
             </h1>
-            <p className="mt-2 text-slate-600">
+            <p className="mt-2 text-slate-600 dark:text-slate-400">
               Track and manage player stats in real-time
             </p>
           </div>
-          <Button variant="outline" onClick={handleSignOut} className="gap-2">
-            <LogOut className="h-4 w-4" />
-            Sign Out
-          </Button>
+          <div className="flex items-center gap-2">
+            <ModeToggle />
+            <Button variant="outline" onClick={handleSignOut} className="gap-2">
+              <LogOut className="h-4 w-4" />
+              Sign Out
+            </Button>
+          </div>
         </div>
 
         <div className="mb-4">
@@ -171,7 +175,7 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
           </Badge>
         </div>
 
-        <div className="rounded-lg bg-white shadow-xl">
+        <div className="rounded-lg bg-white dark:bg-slate-900 shadow-xl">
           <Table>
             <TableHeader>
               <TableRow>
