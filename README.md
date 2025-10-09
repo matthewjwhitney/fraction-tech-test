@@ -2,6 +2,16 @@
 
 A modern, real-time baseball statistics tracking application built with Next.js, Supabase, and OpenAI.
 
+> **Note**: This application was built for the Fraction.work technical assessment.
+
+## Quick Links
+
+- 🚀 [Quick Start Guide](docs/QUICK_START.md) - Get up and running in minutes
+- 📋 [Project Status](docs/PROJECT_STATUS.md) - Current implementation status
+- 📝 [Implementation Summary](docs/IMPLEMENTATION_SUMMARY.md) - Detailed technical documentation
+- 📖 [Original Plan](docs/GEMINI_GENERATED_PLAN.md) - Initial project planning
+- 🔄 [Migration Notes](docs/MIGRATION_COMPLETE.md) - Database migration details
+
 ## Features
 
 - 🔐 **Secure Authentication** - Email/password authentication powered by Supabase
@@ -65,36 +75,59 @@ CREATE TABLE players (
   api_id int NOT NULL,
   user_id uuid NOT NULL REFERENCES auth.users(id),
   player text NOT NULL,
-  team text NOT NULL,
+  team text,                    -- Nullable: API doesn't provide team data
   position text NOT NULL,
-  H int NOT NULL,
-  HR int NOT NULL,
-  AVG float NOT NULL,
+  h int NOT NULL,               -- Lowercase column names (PostgreSQL convention)
+  hr int NOT NULL,
+  avg float NOT NULL,
   description text,
   created_at timestamp with time zone DEFAULT now(),
   UNIQUE(user_id, api_id)
 );
+
+-- Row Level Security policies
+ALTER TABLE players ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can view their own data" ON players
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own data" ON players
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own data" ON players
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own data" ON players
+  FOR DELETE USING (auth.uid() = user_id);
 ```
 
-Row Level Security (RLS) is enabled to ensure users can only access their own data.
+**Important Notes:**
+- Column names are lowercase (`h`, `hr`, `avg`) following PostgreSQL conventions
+- `team` is nullable because the baseball API doesn't provide team data
+- Row Level Security (RLS) is enabled to ensure data isolation between users
 
 ## How It Works
 
 1. **First Login**: When a user signs up and logs in for the first time:
    - The app checks if the user has any data
    - If not, it fetches baseball statistics from the HireFraction API
-   - For each player, it generates an AI description using OpenAI
+   - Player descriptions are generated (currently using fallback descriptions to avoid OpenAI rate limits)
    - All data is saved to the user's Supabase account
 
 2. **Viewing Data**: 
    - Players are displayed in an interactive table
-   - Click any row to view the AI-generated player description
-   - Sort by Hits (H) or Home Runs (HR) by clicking column headers
+   - Click any row to view the player description in a popover
+   - Sort by Hits (h) or Home Runs (hr) by clicking column headers
 
 3. **Editing Stats**:
    - Click any stat cell to edit the value
    - Changes are automatically saved after 750ms of inactivity
-   - The sync status badge shows the current state
+   - The sync status badge shows the current state (Synced/Syncing/Error)
+
+4. **Data Source**: 
+   - Player data is fetched from: `https://api.hirefraction.com/api/test/baseball`
+   - API returns fields: `Player name`, `position`, `Hits`, `home run`, `AVG`
+   - Data is mapped to database schema with appropriate field name conversions
 
 ## Project Structure
 
@@ -127,10 +160,12 @@ The application implements a smart debouncing mechanism that:
 
 ### AI-Generated Descriptions
 Each player gets a unique, contextual description that:
-- Highlights their position and team
-- Mentions key statistics
+- Highlights their position and statistics
+- Mentions key stats (hits, home runs, batting average)
 - Is generated once during data seeding
 - Loads instantly when viewing (no API calls)
+
+**Note**: OpenAI integration is currently disabled (using fallback descriptions) to avoid rate limiting during development. To enable AI descriptions, uncomment the batched generation code in `app/actions.ts`.
 
 ### Security
 - All routes are protected by middleware
@@ -163,8 +198,41 @@ This app is ready to deploy on Vercel:
 
 1. Push your code to GitHub
 2. Import the project in Vercel
-3. Add environment variables in Vercel dashboard
+3. Add environment variables in Vercel dashboard:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `OPENAI_API_KEY` (optional if using fallback descriptions)
 4. Deploy!
+
+## Important Notes
+
+### Database Setup
+The Supabase database should already be configured with:
+- `players` table with lowercase column names (`h`, `hr`, `avg`)
+- Row Level Security policies
+- `team` column made nullable
+
+### Known Issues & Solutions
+
+1. **OpenAI Rate Limits**: The free tier has a 3 requests per minute limit. The current implementation uses fallback descriptions. To enable AI generation:
+   - Add a valid OpenAI API key to `.env.local`
+   - Uncomment the batched generation code in `app/actions.ts`
+   - The code includes 21-second delays between batches to respect rate limits
+
+2. **Email Confirmation**: Supabase requires email confirmation for new signups. For testing:
+   - Manually confirm users in Supabase dashboard, or
+   - Disable email confirmation in Supabase Auth settings
+
+3. **Column Name Mismatch**: PostgreSQL automatically lowercases unquoted identifiers. All column references use lowercase (`h`, `hr`, `avg`) to match the database schema.
+
+### API Data Mapping
+The HireFraction API returns data with these field names:
+- `Player name` → maps to `player`
+- `Hits` → maps to `h`
+- `home run` → maps to `hr`
+- `AVG` → maps to `avg`
+- `position` → maps to `position`
+- No team data provided (displays as "N/A")
 
 ## License
 
