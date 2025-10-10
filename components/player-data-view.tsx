@@ -188,7 +188,7 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
                 <TableHead>
                   <button
                     onClick={() => handleSort('h')}
-                    className="flex items-center gap-1 hover:text-slate-900"
+                    className="flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100"
                   >
                     Hits (H)
                     <ArrowUpDown className="h-4 w-4" />
@@ -197,7 +197,7 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
                 <TableHead>
                   <button
                     onClick={() => handleSort('hr')}
-                    className="flex items-center gap-1 hover:text-slate-900"
+                    className="flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100"
                   >
                     Home Runs (HR)
                     <ArrowUpDown className="h-4 w-4" />
