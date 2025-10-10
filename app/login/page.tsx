@@ -32,19 +32,20 @@ export default function LoginPage() {
         })
         if (error) throw error
         setError('Check your email for the confirmation link!')
+        setLoading(false) // Only clear loading for signup (stays on page)
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
           password,
         })
         if (error) throw error
+        // Keep loading state active during navigation
         router.push('/')
         router.refresh()
       }
     } catch (err: any) {
       setError(err.message)
-    } finally {
-      setLoading(false)
+      setLoading(false) // Clear loading on error
     }
   }
 
