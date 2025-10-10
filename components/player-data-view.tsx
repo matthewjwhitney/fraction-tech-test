@@ -161,21 +161,18 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Badge 
+              variant={getSyncBadgeVariant()} 
+              className="bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold"
+            >
+              {getSyncBadgeText()}
+            </Badge>
             <ModeToggle />
             <Button variant="outline" onClick={handleSignOut} className="gap-2">
               <LogOut className="h-4 w-4" />
               Sign Out
             </Button>
           </div>
-        </div>
-
-        <div className="mb-4">
-          <Badge 
-            variant={getSyncBadgeVariant()} 
-            className="bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-semibold"
-          >
-            {getSyncBadgeText()}
-          </Badge>
         </div>
 
         <div className="rounded-lg bg-white dark:bg-slate-900 shadow-xl">
