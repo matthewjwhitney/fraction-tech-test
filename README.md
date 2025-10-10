@@ -223,6 +223,10 @@ This app is ready to deploy on Vercel:
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `OPENAI_API_KEY` (optional if using fallback descriptions)
 4. Deploy!
+5. **Important**: After deployment, update Supabase redirect URLs:
+   - Go to Supabase Dashboard → Authentication → URL Configuration
+   - Add your Vercel URL: `https://your-app.vercel.app/auth/callback`
+   - This ensures email confirmation links work correctly
 
 ## Important Notes
 
@@ -231,6 +235,13 @@ The Supabase database should already be configured with:
 - `players` table with lowercase column names (`h`, `hr`, `avg`)
 - Row Level Security policies
 - `team` column made nullable
+
+### Supabase Authentication Setup
+For proper email redirects on Vercel:
+1. Go to Supabase Dashboard → Authentication → URL Configuration
+2. Add your Vercel deployment URL to **Redirect URLs**:
+   - Example: `https://your-app.vercel.app/auth/callback`
+3. This ensures email confirmation links use the correct domain
 
 ### Known Issues & Solutions
 
@@ -244,6 +255,8 @@ The Supabase database should already be configured with:
    - Disable email confirmation in Supabase Auth settings
 
 3. **Column Name Mismatch**: PostgreSQL automatically lowercases unquoted identifiers. All column references use lowercase (`h`, `hr`, `avg`) to match the database schema.
+
+4. **Duplicate Data Prevention**: The seeding function uses `upsert` with `ignoreDuplicates` to handle race conditions and page refreshes gracefully. If data already exists, it won't cause errors.
 
 ### API Data Mapping
 The HireFraction API returns data with these field names:
