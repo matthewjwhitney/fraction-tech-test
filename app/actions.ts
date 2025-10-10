@@ -15,6 +15,8 @@ export type PlayerStat = {
   h: number
   hr: number
   avg: number
+  games: number
+  hits_per_game: number | null
   description: string | null
   created_at: string
 }
@@ -25,6 +27,13 @@ export type BaseballApiPlayer = {
   Hits: number
   'home run': number
   AVG: number
+  Games: number
+}
+
+// Helper function to calculate hits per game
+function calculateHitsPerGame(hits: number, games: number): number | null {
+  if (games === 0) return null
+  return hits / games
 }
 
 export async function getPlayerStats(): Promise<PlayerStat[]> {
@@ -54,7 +63,7 @@ export async function updatePlayerStat({
   updates,
 }: {
   id: string
-  updates: Partial<Pick<PlayerStat, 'h' | 'hr' | 'avg'>>
+  updates: Partial<Pick<PlayerStat, 'h' | 'hr' | 'avg' | 'games'>>
 }): Promise<void> {
   const supabase = await createClient()
   
@@ -64,9 +73,32 @@ export async function updatePlayerStat({
     throw new Error('Not authenticated')
   }
 
+  // If h or games is being updated, we need to recalculate hits_per_game
+  let finalUpdates: Record<string, any> = { ...updates }
+  if ('h' in updates || 'games' in updates) {
+    // Fetch current player data
+    const { data: currentPlayer, error: fetchError } = await supabase
+      .from('players')
+      .select('h, games')
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .single()
+
+    if (fetchError) {
+      throw new Error(`Failed to fetch current player data: ${fetchError.message}`)
+    }
+
+    // Calculate new hits_per_game with updated values
+    const newHits = updates.h !== undefined ? updates.h : currentPlayer.h
+    const newGames = updates.games !== undefined ? updates.games : currentPlayer.games
+    const hitsPerGame = calculateHitsPerGame(newHits, newGames)
+    
+    finalUpdates.hits_per_game = hitsPerGame
+  }
+
   const { error } = await supabase
     .from('players')
-    .update(updates)
+    .update(finalUpdates)
     .eq('id', id)
     .eq('user_id', user.id)
 
@@ -115,6 +147,8 @@ export async function checkAndSeedDataForUser(): Promise<{ status: 'seeded' | 'e
     const playerName = player['Player name']
     const hits = player.Hits
     const homeRuns = player['home run']
+    const games = player.Games
+    const hitsPerGame = calculateHitsPerGame(hits, games)
     
     return {
       api_id: index + 1,
@@ -125,6 +159,8 @@ export async function checkAndSeedDataForUser(): Promise<{ status: 'seeded' | 'e
       h: hits,
       hr: homeRuns,
       avg: player.AVG,
+      games: games,
+      hits_per_game: hitsPerGame,
       description: `${playerName} is a legendary ${player.position} with an impressive ${hits} hits and ${homeRuns} home runs, maintaining a ${player.AVG.toFixed(3)} batting average throughout their career.`,
     }
   })
@@ -143,6 +179,8 @@ export async function checkAndSeedDataForUser(): Promise<{ status: 'seeded' | 'e
         const playerName = player['Player name']
         const hits = player.Hits
         const homeRuns = player['home run']
+        const games = player.Games
+        const hitsPerGame = calculateHitsPerGame(hits, games)
         
         try {
           const { text } = await generateText({
@@ -150,10 +188,10 @@ export async function checkAndSeedDataForUser(): Promise<{ status: 'seeded' | 'e
             prompt: `Generate a short, engaging description for baseball player ${playerName} (${player.position}). Stats: ${hits} hits, ${homeRuns} home runs. Keep under 100 words.`,
           })
           
-          return { api_id: index + 1, user_id: user.id, player: playerName, team: null, position: player.position, h: hits, hr: homeRuns, avg: player.AVG, description: text }
+          return { api_id: index + 1, user_id: user.id, player: playerName, team: null, position: player.position, h: hits, hr: homeRuns, avg: player.AVG, games: games, hits_per_game: hitsPerGame, description: text }
         } catch (error) {
           console.error(`Failed to generate description for ${playerName}:`, error)
-          return { api_id: index + 1, user_id: user.id, player: playerName, team: null, position: player.position, h: hits, hr: homeRuns, avg: player.AVG, description: `${playerName} is a ${player.position} with ${hits} hits and ${homeRuns} home runs.` }
+          return { api_id: index + 1, user_id: user.id, player: playerName, team: null, position: player.position, h: hits, hr: homeRuns, avg: player.AVG, games: games, hits_per_game: hitsPerGame, description: `${playerName} is a ${player.position} with ${hits} hits and ${homeRuns} home runs.` }
         }
       })
     )
@@ -189,5 +227,61 @@ export async function checkAndSeedDataForUser(): Promise<{ status: 'seeded' | 'e
 
   revalidatePath('/')
   return { status: 'seeded' }
+}
+
+export async function backfillGamesData(): Promise<{ status: 'updated' | 'no_changes' }> {
+  const supabase = await createClient()
+  
+  const { data: { user }, error: userError } = await supabase.auth.getUser()
+  
+  if (userError || !user) {
+    throw new Error('Not authenticated')
+  }
+
+  // Check if user has any records with null games or hits_per_game
+  const { data: existingPlayers, error: fetchError } = await supabase
+    .from('players')
+    .select('id, api_id, h, games, hits_per_game')
+    .eq('user_id', user.id)
+    .or('games.is.null,hits_per_game.is.null')
+
+  if (fetchError) {
+    throw new Error(`Failed to fetch existing players: ${fetchError.message}`)
+  }
+
+  if (!existingPlayers || existingPlayers.length === 0) {
+    return { status: 'no_changes' }
+  }
+
+  // Fetch data from the baseball API
+  const response = await fetch('https://api.hirefraction.com/api/test/baseball')
+  if (!response.ok) {
+    throw new Error('Failed to fetch baseball data from API')
+  }
+
+  const apiPlayers: BaseballApiPlayer[] = await response.json()
+
+  // Create a map of api_id to games for quick lookup
+  const gamesMap = new Map<number, number>()
+  apiPlayers.forEach((player, index) => {
+    gamesMap.set(index + 1, player.Games)
+  })
+
+  // Update each player's games value and calculate hits_per_game
+  for (const player of existingPlayers) {
+    const games = gamesMap.get(player.api_id)
+    if (games !== undefined) {
+      const hitsPerGame = calculateHitsPerGame(player.h, games)
+      await supabase
+        .from('players')
+        .update({ games, hits_per_game: hitsPerGame })
+        .eq('id', player.id)
+        .eq('user_id', user.id)
+    }
+  }
+
+  // Note: revalidatePath is not called here because this function is called during render
+  // The data will be fetched fresh immediately after this function completes
+  return { status: 'updated' }
 }
 

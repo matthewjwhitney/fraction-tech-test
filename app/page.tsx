@@ -1,4 +1,4 @@
-import { checkAndSeedDataForUser, getPlayerStats } from './actions'
+import { checkAndSeedDataForUser, getPlayerStats, backfillGamesData } from './actions'
 import { PlayerDataView } from '@/components/player-data-view'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
@@ -16,6 +16,9 @@ export default async function Home() {
 
   // Check and seed data if needed
   await checkAndSeedDataForUser()
+
+  // Backfill games data for existing users
+  await backfillGamesData()
 
   // Fetch player stats
   const players = await getPlayerStats()

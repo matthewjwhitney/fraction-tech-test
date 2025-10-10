@@ -26,7 +26,7 @@ import { ModeToggle } from '@/components/mode-toggle'
 type SyncStatus = 'synced' | 'syncing' | 'seeding' | 'fetching' | 'error'
 
 type SortConfig = {
-  key: 'h' | 'hr' | null
+  key: 'h' | 'hr' | 'games' | null
   direction: 'asc' | 'desc'
 }
 
@@ -45,7 +45,7 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
     router.refresh()
   }
 
-  const handleSort = (key: 'h' | 'hr') => {
+  const handleSort = (key: 'h' | 'hr' | 'games') => {
     setSortConfig((prev) => ({
       key,
       direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
@@ -61,7 +61,7 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
 
   const handleInputChange = (
     playerId: string,
-    field: 'h' | 'hr' | 'avg',
+    field: 'h' | 'hr' | 'avg' | 'games',
     value: string
   ) => {
     const key = `${playerId}-${field}`
@@ -95,9 +95,19 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
 
         // Update local state
         setPlayers((prev) =>
-          prev.map((p) =>
-            p.id === playerId ? { ...p, [field]: numValue } : p
-          )
+          prev.map((p) => {
+            if (p.id === playerId) {
+              const updated = { ...p, [field]: numValue }
+              // Recalculate hits_per_game if h or games changed
+              if (field === 'h' || field === 'games') {
+                const hits = field === 'h' ? numValue : p.h
+                const games = field === 'games' ? numValue : p.games
+                updated.hits_per_game = games === 0 ? null : hits / games
+              }
+              return updated
+            }
+            return p
+          })
         )
 
         setSyncStatus('synced')
@@ -113,7 +123,7 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
     }))
   }
 
-  const getInputValue = (playerId: string, field: 'h' | 'hr' | 'avg', defaultValue: number) => {
+  const getInputValue = (playerId: string, field: 'h' | 'hr' | 'avg' | 'games', defaultValue: number) => {
     const key = `${playerId}-${field}`
     return editingValues[key] !== undefined ? editingValues[key] : defaultValue.toString()
   }
@@ -201,6 +211,16 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
                   </button>
                 </TableHead>
                 <TableHead>Batting Average (AVG)</TableHead>
+                <TableHead>
+                  <button
+                    onClick={() => handleSort('games')}
+                    className="flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100"
+                  >
+                    Games
+                    <ArrowUpDown className="h-4 w-4" />
+                  </button>
+                </TableHead>
+                <TableHead>Hits/Game</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -244,6 +264,22 @@ export function PlayerDataView({ initialData }: { initialData: PlayerStat[] }) {
                           onClick={(e) => e.stopPropagation()}
                           className="w-24"
                         />
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          type="number"
+                          value={getInputValue(player.id, 'games', player.games)}
+                          onChange={(e) =>
+                            handleInputChange(player.id, 'games', e.target.value)
+                          }
+                          onClick={(e) => e.stopPropagation()}
+                          className="w-24"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-sm font-medium">
+                          {player.hits_per_game !== null ? player.hits_per_game.toFixed(3) : 'N/A'}
+                        </span>
                       </TableCell>
                     </TableRow>
                   </PopoverTrigger>
