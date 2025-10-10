@@ -163,12 +163,28 @@ export async function checkAndSeedDataForUser(): Promise<{ status: 'seeded' | 'e
   */
 
   // Insert all players with descriptions into Supabase
+  // Use upsert to handle potential duplicates gracefully
   const { error: insertError } = await supabase
     .from('players')
-    .insert(playersWithDescriptions)
+    .upsert(playersWithDescriptions, {
+      onConflict: 'user_id,api_id',
+      ignoreDuplicates: true
+    })
 
   if (insertError) {
-    throw new Error(`Failed to insert player data: ${insertError.message}`)
+    // If still getting errors after upsert, log but don't throw
+    console.error('Insert error (may be benign):', insertError.message)
+    
+    // Double-check if data exists now
+    const { count: finalCount } = await supabase
+      .from('players')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+    
+    if (!finalCount || finalCount === 0) {
+      // Only throw if we truly have no data
+      throw new Error(`Failed to insert player data: ${insertError.message}`)
+    }
   }
 
   revalidatePath('/')

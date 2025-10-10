@@ -23,11 +23,16 @@ export default function LoginPage() {
 
     try {
       if (mode === 'signup') {
+        // Get the current origin (works for both localhost and Vercel)
+        const redirectUrl = typeof window !== 'undefined' 
+          ? `${window.location.origin}/auth/callback`
+          : `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/auth/callback`
+        
         const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: redirectUrl,
           },
         })
         if (error) throw error
